@@ -1,0 +1,6 @@
+NapoliApps.xcodeproj/
+build-output/
+*.ipa
+*.dSYM.zip
+*.mobileprovision
+.DS_Store

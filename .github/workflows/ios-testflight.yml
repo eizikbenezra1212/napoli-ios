@@ -1,0 +1,57 @@
+# Builds and signs both Napoli apps on macOS runners and uploads them to TestFlight.
+# Internal TestFlight only. This workflow never submits either app for App Store review.
+name: iOS TestFlight
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_number:
+        description: "Build number"
+        default: "1"
+
+jobs:
+  testflight:
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        app:
+          - name: customer
+            lane: beta_customer
+          - name: shop
+            lane: beta_shop
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      DIST_P12_BASE64: ${{ secrets.DIST_P12_BASE64 }}
+      DIST_P12_PASSWORD: ${{ secrets.DIST_P12_PASSWORD }}
+      BUILD_NUMBER: ${{ inputs.build_number }}
+      FASTLANE_SKIP_UPDATE_CHECK: "1"
+      FASTLANE_HIDE_TIMESTAMP: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select latest stable Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        run: xcodegen generate
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+      - name: Build, sign and upload ${{ matrix.app.name }} to TestFlight
+        run: bundle exec fastlane ${{ matrix.app.lane }}
+      - name: Keep the IPA
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: napoli-${{ matrix.app.name }}-ipa
+          path: build-output/*.ipa
+          retention-days: 7
+          if-no-files-found: ignore
