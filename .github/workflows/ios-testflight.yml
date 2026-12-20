@@ -5,6 +5,9 @@ name: iOS TestFlight
 on:
   workflow_dispatch:
     inputs:
+      target:
+        description: "Which app to build (courier, shop, or all)"
+        default: "courier"
       courier_build_number:
         description: "Courier build number"
         default: "1"
@@ -14,7 +17,7 @@ on:
 
 jobs:
   testflight:
-    runs-on: macos-15-intel
+    runs-on: macos-15
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -22,10 +25,9 @@ jobs:
         app:
           - name: courier
             lane: beta_courier
-            build_number: "1"
           - name: shop
             lane: beta_shop
-            build_number: "2"
+    if: ${{ inputs.target == 'all' || inputs.target == matrix.app.name }}
     env:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}

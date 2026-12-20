@@ -187,7 +187,7 @@ struct CourierRootView: View {
                     Text(store.isActive ? "אין כרגע משלוחים מוקצים אליך" : "אתה במצב לא זמין")
                         .font(.title3.weight(.bold))
                         .foregroundStyle(NapoliTheme.espresso)
-                    Text(store.isActive ? "ברגע שתתקבל הזמנת משלוח חדשה, היא תחולק אליך אוטומטית" : "הפעל "זמין למשלוחים" כדי לקבל משלוחים אוטומטית")
+                    Text(store.isActive ? "ברגע שתתקבל הזמנת משלוח חדשה, היא תחולק אליך אוטומטית" : "הפעל ״זמין למשלוחים״ כדי לקבל משלוחים אוטומטית")
                         .font(.subheadline)
                         .foregroundStyle(NapoliTheme.mutedText)
                         .multilineTextAlignment(.center)
