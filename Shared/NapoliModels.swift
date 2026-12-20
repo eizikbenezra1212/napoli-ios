@@ -119,6 +119,11 @@ struct Order: Codable, Identifiable, Hashable {
     let totalNIS: Int
     let status: OrderStatus
     let prepMinutes: Int?
+    let courierPhone: String?
+    let courierName: String?
+    let assignedAt: String?
+    let pickedUpAt: String?
+    let deliveredAt: String?
     let createdAt: String
     let updatedAt: String
 
@@ -134,6 +139,12 @@ struct Order: Codable, Identifiable, Hashable {
         case "bit": return "ביט"
         default: return "מזומן"
         }
+    }
+
+    var assignedCourierLabel: String? {
+        guard let phone = courierPhone, !phone.isEmpty else { return nil }
+        let name = (courierName ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return name.isEmpty ? phone : "\(name) (\(phone))"
     }
 }
 
@@ -189,4 +200,56 @@ struct CartItem: Identifiable, Hashable {
             lineTotal: lineTotal
         )
     }
+}
+
+// MARK: - Courier Models
+
+struct CourierSummary: Codable, Identifiable, Hashable {
+    var id: String { phone }
+    let phone: String
+    let name: String
+    let active: Bool
+    let createdAt: String?
+    let lastSeenAt: String?
+    let lastAssignedAt: String?
+    let activeOrdersCount: Int
+    let deliveredCount: Int
+    let activeOrders: [Order]?
+    let deliveredOrders: [Order]?
+
+    var displayTitle: String {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? phone : "\(trimmed) · \(phone)"
+    }
+}
+
+struct CouriersResponse: Codable {
+    let couriers: [CourierSummary]
+    let unassignedDeliveryCount: Int
+    let serverTime: String
+}
+
+struct CourierRegisterResponse: Codable {
+    let courier: CourierSummary
+    let assignedCount: Int
+    let serverTime: String
+}
+
+struct CourierOrdersCounts: Codable {
+    let active: Int
+    let delivered: Int
+}
+
+struct CourierOrdersResponse: Codable {
+    let courier: CourierSummary
+    let activeOrders: [Order]
+    let deliveredOrders: [Order]
+    let counts: CourierOrdersCounts
+    let serverTime: String
+}
+
+struct DistributeOrdersResponse: Codable {
+    let assignedCount: Int
+    let orders: [Order]
+    let serverTime: String
 }

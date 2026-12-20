@@ -106,4 +106,53 @@ final class NapoliAPI {
         )
         return res.order
     }
+
+    // MARK: - Couriers & Delivery Distribution
+
+    func registerCourier(phone: String, name: String? = nil) async throws -> CourierRegisterResponse {
+        var payload: [String: Any] = ["phone": NapoliTheme.normalizePhone(phone)]
+        if let name, !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            payload["name"] = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        let body = try JSONSerialization.data(withJSONObject: payload)
+        return try await request(path: "/api/couriers/register", method: "POST", body: body)
+    }
+
+    func fetchCouriers() async throws -> CouriersResponse {
+        try await request(path: "/api/couriers")
+    }
+
+    func updateCourier(phone: String, active: Bool? = nil, name: String? = nil) async throws -> CourierRegisterResponse {
+        let normalized = NapoliTheme.normalizePhone(phone)
+        var payload: [String: Any] = [:]
+        if let active { payload["active"] = active }
+        if let name { payload["name"] = name }
+        let body = try JSONSerialization.data(withJSONObject: payload)
+        return try await request(path: "/api/couriers/\(normalized)", method: "PATCH", body: body)
+    }
+
+    func fetchCourierOrders(phone: String) async throws -> CourierOrdersResponse {
+        let normalized = NapoliTheme.normalizePhone(phone)
+        return try await request(path: "/api/couriers/\(normalized)/orders")
+    }
+
+    func distributeOrders() async throws -> DistributeOrdersResponse {
+        try await request(path: "/api/orders/distribute", method: "POST")
+    }
+
+    func assignOrder(id: String, courierPhone: String?) async throws -> Order {
+        let payload: [String: Any]
+        if let courierPhone, !courierPhone.isEmpty {
+            payload = ["courierPhone": NapoliTheme.normalizePhone(courierPhone)]
+        } else {
+            payload = ["courierPhone": NSNull()]
+        }
+        let body = try JSONSerialization.data(withJSONObject: payload)
+        let res: SingleOrderResponse = try await request(
+            path: "/api/orders/\(id)/assign",
+            method: "PATCH",
+            body: body
+        )
+        return res.order
+    }
 }

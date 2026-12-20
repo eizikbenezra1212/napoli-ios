@@ -1,13 +1,16 @@
-# Builds and signs both Napoli apps on macOS runners and uploads them to TestFlight.
-# Internal TestFlight only. This workflow never submits either app for App Store review.
+# Builds and signs Napoli apps on macOS runners and uploads them to TestFlight.
+# Internal TestFlight only. This workflow never submits any app for App Store review.
 name: iOS TestFlight
 
 on:
   workflow_dispatch:
     inputs:
-      build_number:
-        description: "Build number"
+      courier_build_number:
+        description: "Courier build number"
         default: "1"
+      shop_build_number:
+        description: "Shop build number"
+        default: "2"
 
 jobs:
   testflight:
@@ -17,10 +20,12 @@ jobs:
       fail-fast: false
       matrix:
         app:
-          - name: customer
-            lane: beta_customer
+          - name: courier
+            lane: beta_courier
+            build_number: "1"
           - name: shop
             lane: beta_shop
+            build_number: "2"
     env:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -28,7 +33,7 @@ jobs:
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       DIST_P12_BASE64: ${{ secrets.DIST_P12_BASE64 }}
       DIST_P12_PASSWORD: ${{ secrets.DIST_P12_PASSWORD }}
-      BUILD_NUMBER: ${{ inputs.build_number }}
+      BUILD_NUMBER: ${{ matrix.app.name == 'courier' && inputs.courier_build_number || inputs.shop_build_number }}
       FASTLANE_SKIP_UPDATE_CHECK: "1"
       FASTLANE_HIDE_TIMESTAMP: "1"
     steps:

@@ -98,4 +98,13 @@ platform :ios do
       ipa_name: "NapoliShop.ipa"
     )
   end
+
+  desc "Build and upload Napoli Courier to TestFlight (internal only, never submits for review)"
+  lane :beta_courier do
+    build_and_upload(
+      target_name: "NapoliCourier",
+      bundle_id: "com.napolipizza.courier",
+      ipa_name: "NapoliCourier.ipa"
+    )
+  end
 end

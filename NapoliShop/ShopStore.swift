@@ -8,10 +8,13 @@ final class ShopStore: ObservableObject {
     @Published var summary: OrdersSummary = OrdersSummary(activeCount: 0, todayCount: 0, todayRevenueNIS: 0)
     @Published var categories: [MenuCategory] = []
     @Published var menuItems: [MenuItem] = []
+    @Published var couriers: [CourierSummary] = []
+    @Published var unassignedDeliveryCount: Int = 0
 
     @Published var isMuted: Bool = false
     @Published var isLoadingOrders: Bool = false
     @Published var isLoadingMenu: Bool = false
+    @Published var isLoadingCouriers: Bool = false
     @Published var lastSyncText: String = ""
     @Published var errorMessage: String?
 
@@ -43,6 +46,42 @@ final class ShopStore: ObservableObject {
         if !silent { isLoadingOrders = false }
     }
 
+    func loadCouriers(silent: Bool = false) async {
+        if !silent { isLoadingCouriers = true }
+        do {
+            let res = try await NapoliAPI.shared.fetchCouriers()
+            couriers = res.couriers
+            unassignedDeliveryCount = res.unassignedDeliveryCount
+        } catch {
+            if !silent {
+                errorMessage = error.localizedDescription
+            }
+        }
+        if !silent { isLoadingCouriers = false }
+    }
+
+    func distributeUnassignedOrders() async {
+        do {
+            _ = try await NapoliAPI.shared.distributeOrders()
+            await loadOrders(silent: true)
+            await loadCouriers(silent: true)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func assignOrder(orderId: String, courierPhone: String?) async {
+        do {
+            let updated = try await NapoliAPI.shared.assignOrder(id: orderId, courierPhone: courierPhone)
+            if let idx = orders.firstIndex(where: { $0.id == orderId }) {
+                orders[idx] = updated
+            }
+            await loadCouriers(silent: true)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
     func loadMenu() async {
         isLoadingMenu = true
         do {
@@ -63,6 +102,7 @@ final class ShopStore: ObservableObject {
                 orders[idx] = updated
             }
             await loadOrders(silent: true)
+            await loadCouriers(silent: true)
         } catch {
             errorMessage = error.localizedDescription
         }

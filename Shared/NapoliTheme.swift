@@ -20,6 +20,14 @@ enum NapoliTheme {
         "₪\(amount)"
     }
 
+    static func normalizePhone(_ raw: String) -> String {
+        let digits = raw.filter { $0.isNumber }
+        if digits.hasPrefix("972") && digits.count >= 11 {
+            return "0" + String(digits.dropFirst(3))
+        }
+        return digits
+    }
+
     static func formatTime(_ isoString: String) -> String {
         let parser = ISO8601DateFormatter()
         parser.formatOptions = [.withInternetDateTime, .withFractionalSeconds]

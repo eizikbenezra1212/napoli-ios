@@ -88,6 +88,75 @@ struct OrderTicketCard: View {
             .background(NapoliTheme.warmSurface.opacity(0.7))
             .clipShape(RoundedRectangle(cornerRadius: 12))
 
+            // Courier tracking & reassignment row (delivery orders only)
+            if order.isDelivery {
+                HStack(spacing: 8) {
+                    Image(systemName: "bicycle")
+                        .foregroundStyle(order.assignedCourierLabel != nil ? NapoliTheme.basil : NapoliTheme.gold)
+
+                    if let label = order.assignedCourierLabel {
+                        Text("שליח: \(label)")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(NapoliTheme.espresso)
+                    } else {
+                        Text("ממתין לשליח")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(NapoliTheme.gold)
+                    }
+
+                    Spacer()
+
+                    if order.status != .completed && order.status != .cancelled {
+                        if order.courierPhone == nil && !store.couriers.isEmpty {
+                            Button {
+                                Task { await store.distributeUnassignedOrders() }
+                            } label: {
+                                Text("חלק")
+                                    .font(.caption2.weight(.black))
+                                    .padding(.horizontal, 9)
+                                    .padding(.vertical, 5)
+                                    .background(NapoliTheme.crimson)
+                                    .foregroundStyle(.white)
+                                    .clipShape(Capsule())
+                            }
+                        }
+
+                        if !store.couriers.isEmpty {
+                            Menu {
+                                ForEach(store.couriers) { c in
+                                    Button {
+                                        Task { await store.assignOrder(orderId: order.id, courierPhone: c.phone) }
+                                    } label: {
+                                        Text("\(c.displayTitle) (\(c.activeOrdersCount) פעילים)")
+                                    }
+                                }
+                                if order.courierPhone != nil {
+                                    Divider()
+                                    Button(role: .destructive) {
+                                        Task { await store.assignOrder(orderId: order.id, courierPhone: nil) }
+                                    } label: {
+                                        Text("הסר שיוך שליח")
+                                    }
+                                }
+                            } label: {
+                                Label(order.courierPhone == nil ? "שייך שליח" : "שנה שליח", systemImage: "arrow.left.arrow.right")
+                                    .font(.caption2.weight(.bold))
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 5)
+                                    .background(NapoliTheme.cardWhite)
+                                    .foregroundStyle(NapoliTheme.espresso)
+                                    .clipShape(Capsule())
+                                    .overlay(Capsule().stroke(NapoliTheme.border, lineWidth: 1))
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 9)
+                .background(order.assignedCourierLabel != nil ? NapoliTheme.basil.opacity(0.1) : NapoliTheme.gold.opacity(0.12))
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+            }
+
             // Items list
             VStack(alignment: .leading, spacing: 10) {
                 ForEach(order.items) { it in

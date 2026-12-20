@@ -2,6 +2,7 @@ import SwiftUI
 
 enum ShopMainMode: String, CaseIterable {
     case orders = "הזמנות"
+    case couriers = "שליחים"
     case menu = "ניהול תפריט"
 }
 
@@ -40,28 +41,35 @@ struct ShopRootView: View {
         VStack(spacing: 0) {
             espressoHeader
 
-            if mode == .orders {
+            switch mode {
+            case .orders:
                 ordersBoard
-            } else {
+            case .couriers:
+                ShopCouriersView()
+            case .menu:
                 ShopMenuManagerView()
             }
         }
         .background(NapoliTheme.cream.ignoresSafeArea())
         .task {
             await store.loadOrders()
+            await store.loadCouriers()
             await store.loadMenu()
         }
         .onReceive(timer) { _ in
-            Task { await store.loadOrders(silent: true) }
+            Task {
+                await store.loadOrders(silent: true)
+                await store.loadCouriers(silent: true)
+            }
         }
     }
 
     private var espressoHeader: some View {
         VStack(spacing: 12) {
-            HStack(spacing: 12) {
+            HStack(spacing: 10) {
                 HStack(spacing: 8) {
                     Text("נאפולי חנות")
-                        .font(.title2.weight(.black))
+                        .font(.title3.weight(.black))
                         .foregroundStyle(NapoliTheme.cream)
                     Text("LIVE")
                         .font(.caption2.weight(.black))
@@ -74,29 +82,12 @@ struct ShopRootView: View {
 
                 Spacer()
 
-                // Mode switcher
-                HStack(spacing: 6) {
-                    ForEach(ShopMainMode.allCases, id: \.self) { m in
-                        Button {
-                            mode = m
-                        } label: {
-                            Text(m.rawValue)
-                                .font(.subheadline.weight(.bold))
-                                .padding(.horizontal, 14)
-                                .padding(.vertical, 8)
-                                .background(mode == m ? NapoliTheme.crimson : NapoliTheme.espressoSoft)
-                                .foregroundStyle(.white)
-                                .clipShape(RoundedRectangle(cornerRadius: 10))
-                        }
-                    }
-                }
-
                 Button {
                     store.isMuted.toggle()
                 } label: {
                     Image(systemName: store.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
                         .font(.headline)
-                        .frame(width: 40, height: 40)
+                        .frame(width: 38, height: 38)
                         .background(store.isMuted ? Color.gray.opacity(0.35) : NapoliTheme.espressoSoft)
                         .foregroundStyle(.white)
                         .clipShape(RoundedRectangle(cornerRadius: 10))
@@ -105,15 +96,43 @@ struct ShopRootView: View {
                 Button {
                     Task {
                         await store.loadOrders()
+                        await store.loadCouriers()
                         await store.loadMenu()
                     }
                 } label: {
                     Image(systemName: "arrow.clockwise")
                         .font(.headline)
-                        .frame(width: 40, height: 40)
+                        .frame(width: 38, height: 38)
                         .background(NapoliTheme.espressoSoft)
                         .foregroundStyle(.white)
                         .clipShape(RoundedRectangle(cornerRadius: 10))
+                }
+            }
+
+            // Mode switcher
+            HStack(spacing: 8) {
+                ForEach(ShopMainMode.allCases, id: \.self) { m in
+                    Button {
+                        mode = m
+                    } label: {
+                        HStack(spacing: 6) {
+                            Text(m.rawValue)
+                                .font(.subheadline.weight(.bold))
+                            if m == .couriers {
+                                Text("\(store.couriers.filter { $0.active }.count)")
+                                    .font(.caption2.weight(.black))
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(Color.white.opacity(0.2))
+                                    .clipShape(Capsule())
+                            }
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 9)
+                        .background(mode == m ? NapoliTheme.crimson : NapoliTheme.espressoSoft)
+                        .foregroundStyle(.white)
+                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                    }
                 }
             }
 
@@ -144,7 +163,7 @@ struct ShopRootView: View {
                 .fill(accent)
                 .frame(width: 10, height: 10)
         }
-        .padding(.horizontal, 14)
+        .padding(.horizontal, 12)
         .padding(.vertical, 10)
         .background(NapoliTheme.espressoSoft)
         .clipShape(RoundedRectangle(cornerRadius: 12))
@@ -152,6 +171,32 @@ struct ShopRootView: View {
 
     private var ordersBoard: some View {
         VStack(spacing: 0) {
+            // Unassigned delivery banner
+            if store.unassignedDeliveryCount > 0 {
+                HStack(spacing: 10) {
+                    Image(systemName: "bicycle")
+                        .foregroundStyle(NapoliTheme.gold)
+                    Text("יש \(store.unassignedDeliveryCount) משלוחים ממתינים לשיוך שליח")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(NapoliTheme.espresso)
+                    Spacer()
+                    Button {
+                        Task { await store.distributeUnassignedOrders() }
+                    } label: {
+                        Text("חלק אוטומטית")
+                            .font(.caption.weight(.black))
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .background(NapoliTheme.crimson)
+                            .foregroundStyle(.white)
+                            .clipShape(Capsule())
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .background(NapoliTheme.gold.opacity(0.18))
+            }
+
             // Status filter tabs
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 10) {
@@ -218,6 +263,7 @@ struct ShopRootView: View {
                 }
                 .refreshable {
                     await store.loadOrders()
+                    await store.loadCouriers()
                 }
             }
         }
