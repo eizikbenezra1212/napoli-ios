@@ -49,6 +49,7 @@ struct ShopRootView: View {
             case .menu:
                 ShopMenuManagerView()
             }
+            NapoliLegalLinks()
         }
         .background(NapoliTheme.cream.ignoresSafeArea())
         .task {

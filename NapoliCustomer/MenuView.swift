@@ -57,6 +57,8 @@ struct MenuView: View {
                                     .padding(.horizontal, 16)
                                 }
                             }
+                            NapoliLegalLinks()
+                                .padding(.top, 8)
                             Spacer(minLength: store.cartItemCount > 0 ? 96 : 24)
                         } header: {
                             stickyFilterHeader

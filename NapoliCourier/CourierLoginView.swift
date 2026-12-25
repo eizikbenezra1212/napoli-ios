@@ -123,6 +123,7 @@ struct CourierLoginView: View {
                 .shadow(color: NapoliTheme.espresso.opacity(0.06), radius: 10, y: 4)
                 .padding(.horizontal, 16)
             }
+            NapoliLegalLinks()
             .padding(.bottom, 32)
         }
         .background(NapoliTheme.cream.ignoresSafeArea())

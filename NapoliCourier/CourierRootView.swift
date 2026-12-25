@@ -24,6 +24,7 @@ struct CourierRootView: View {
             } else {
                 deliveredHistoryList
             }
+            NapoliLegalLinks()
         }
         .background(NapoliTheme.cream.ignoresSafeArea())
         .task {
